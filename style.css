@@ -110,8 +110,8 @@ h1 { font: 600 2rem/1.1 Unbounded, sans-serif; letter-spacing: -0.03em; }
   display: grid; justify-items: center; gap: .15rem; padding: .6rem .25rem .5rem; min-height: 72px;
   background: none; border: 0; border-radius: 10px; color: var(--ink-soft); font-size: .875rem; line-height: 1.2;
 }
-/* Pin orange; the dark outline keeps it clear against the turquoise. */
-#shapes svg, #list svg, #detail > svg { overflow: visible; fill: var(--sodium); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
+/* Quieter than the orange pins, so the map stays the focus; the outline keeps them clear on the turquoise. */
+#shapes svg, #list svg, #detail > svg { overflow: visible; fill: #c8bff5; stroke: #4a4285; stroke-width: 1.8; stroke-linejoin: round; paint-order: stroke; }
 #shapes svg { width: 26px; height: 26px; }
 #shapes button:hover { background: var(--turquoise-up); color: var(--ink); }
 #shapes button[aria-pressed="true"] { background: var(--ink); color: var(--sodium); font-weight: 600; }
