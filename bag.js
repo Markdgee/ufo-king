@@ -4,7 +4,6 @@
 // visitor has clicked or tapped it, so clicking the picture drops the bag again, with the beep.
 {
   const portrait = document.querySelector(".portrait");
-  const moves = portrait.getAnimations({ subtree: true });
   const LANDS = 0.3; // seconds into the drop
   let audio;
 
@@ -28,11 +27,13 @@
   portrait.addEventListener("animationstart", (event) => {
     if (event.target.classList.contains("bag")) beep().catch(() => {}); // the picture works without sound
   });
+  // Once the bag is on it stays on, also when the panel is hidden and shown again.
+  portrait.addEventListener("animationend", (event) => {
+    if (event.target.classList.contains("bag")) portrait.className = "portrait bagged";
+  });
   portrait.addEventListener("click", () => {
-    for (const move of moves) {
-      move.cancel();
-      move.play();
-      move.currentTime = move.effect.getTiming().delay; // skip the wait
-    }
+    portrait.className = "portrait bagged";
+    void portrait.offsetWidth; // lets the browser see the pause, so the drop starts over
+    portrait.className = "portrait again";
   });
 }

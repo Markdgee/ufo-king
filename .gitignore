@@ -8,4 +8,5 @@ archive/
 scripts/update.py
 scripts/backfill.py
 scripts/make_world.py
+scripts/make_detail.py
 .DS_Store

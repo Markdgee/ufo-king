@@ -229,8 +229,11 @@ function route(event) {
   $("panel").scrollTop = s || media ? 0 : listScroll;
   if (s && event) $("detail").firstChild.focus({ preventScroll: true });
   map?.getSource("selected")?.setData(geojson(s ? [s] : []));
-  if (s && map) map.flyTo({ center: [s.lon, s.lat], zoom: ZOOM[s.precision], animate: !calm, duration: 1800 });
-  else if (map && event && wasOpen) map.flyTo({ ...homeView(), animate: !calm, duration: 1400 });
+  if (s && map) {
+    fly({ center: [s.lon, s.lat], zoom: ZOOM[s.precision], duration: 2400,
+      easing: (t) => 1 - (1 - t) ** 3 }); // quick at first, then a slow settle while the detail draws
+  }
+  else if (map && event && wasOpen) fly({ ...homeView(), duration: 1400 });
 }
 
 // ---------- map ----------
@@ -271,14 +274,19 @@ function pinImage(shape) {
 }
 
 // Zoomed out, the map draws a light outline stored with the site. The detailed tiles
-// are slow to process at that scale, so they only take over from DETAIL onwards.
+// are slow to process at that scale, so they only join in from DETAIL onwards. The outline
+// stays underneath them, with main roads, lakes and cities also stored with the site,
+// so there is always a map to look at while they load. Past FINEST
+// the same tiles are enlarged, so zooming in further never waits for a download.
 const DETAIL = 5;
+const FINEST = 7;
 
 function mapStyle() {
   const kind = (k) => ["==", ["get", "kind"], k];
   const boundary = (level) => ["all", ["==", ["get", "admin_level"], level], ["!=", ["get", "maritime"], 1]];
   const classes = (...names) => ["in", ["get", "class"], ["literal", names]];
-  const outline = (id, type, k, extra) => ({ id, type, source: "outline", filter: kind(k), maxzoom: DETAIL, ...extra });
+  const outline = (id, type, k, extra) => ({ id, type, source: "outline", filter: kind(k), ...extra });
+  const local = (id, type, k, extra) => ({ id, type, source: "local", filter: kind(k), minzoom: DETAIL, ...extra });
   const detail = (id, type, layer, extra) => ({ id, type, source: "world", "source-layer": layer, minzoom: DETAIL, ...extra });
   const line = (color, width) => ({ paint: { "line-color": color, "line-width": width } });
   const label = (field, size, color) => ({
@@ -286,6 +294,7 @@ function mapStyle() {
     paint: { "text-color": color, "text-halo-color": "#1a1742", "text-halo-width": 1.2 },
   });
   const placeName = ["coalesce", ["get", "name:en"], ["get", "name"]];
+  const road = line("#413a87", ["interpolate", ["linear"], ["zoom"], 6, 0.5, 12, 3]);
   const water = { paint: { "fill-color": "#141136" } };
   const state = line("#3d377d", 0.7);
   const country = line("#5a52a8", 0.9);
@@ -293,31 +302,88 @@ function mapStyle() {
 
   const names = label(["get", "name"], countrySize, "#a7a1dc");
   names.layout["symbol-sort-key"] = ["get", "rank"];
+  const cities = label(["get", "name"], 13, "#a7a1dc");
+  cities.layout["symbol-sort-key"] = ["get", "rank"];
   return {
     version: 8,
     projection: { type: "globe" },
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: {
-      outline: { type: "geojson", data: "data/world.json", maxzoom: DETAIL, attribution: "Natural Earth" },
-      world: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
+      outline: { type: "geojson", data: "data/world.json", maxzoom: FINEST, attribution: "Natural Earth" },
+      local: { type: "geojson", data: { type: "FeatureCollection", features: [] }, maxzoom: FINEST }, // filled once the map is up
+      world: { type: "vector", url: "https://tiles.openfreemap.org/planet", maxzoom: FINEST },
     },
     sky: { "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.7, 5, 0.4, 7, 0] },
     layers: [
-      { id: "land", type: "background", paint: { "background-color": ["step", ["zoom"], "#141136", DETAIL, "#2b2662"] } },
+      { id: "sea", type: "background", paint: { "background-color": "#141136" } },
       outline("outline-land", "fill", "land", { paint: { "fill-color": "#2b2662" } }),
       outline("outline-lakes", "fill", "water", water),
-      detail("water", "fill", "water", water),
-      detail("roads", "line", "transportation", { filter: classes("motorway", "trunk", "primary"), ...line("#413a87", ["interpolate", ["linear"], ["zoom"], 6, 0.5, 12, 3]), minzoom: 6 }),
+      local("local-lakes", "fill", "lake", water),
+      local("local-roads", "line", "road", road),
       outline("outline-states", "line", "state", { ...state, minzoom: 3 }),
-      detail("states", "line", "boundary", { filter: boundary(4), ...state }),
       outline("outline-countries", "line", "country", country),
+      // The tiles only draw water, so this is their land. It covers the outline once they have arrived.
+      { id: "detail-land", type: "background", minzoom: DETAIL,
+        paint: { "background-color": "#2b2662", "background-opacity": 0, "background-opacity-transition": { duration: 250 } } },
+      detail("water", "fill", "water", water),
+      detail("roads", "line", "transportation", { filter: classes("motorway", "trunk", "primary"), ...road, minzoom: 6 }),
+      detail("states", "line", "boundary", { filter: boundary(4), ...state }),
       detail("countries", "line", "boundary", { filter: boundary(2), ...country }),
+      local("local-cities", "symbol", "city", cities),
       detail("towns", "symbol", "place", { filter: classes("town", "village"), ...label(placeName, 12, "#8f89c9"), minzoom: 8 }),
       detail("cities", "symbol", "place", { filter: classes("city"), ...label(placeName, 13, "#a7a1dc") }),
-      outline("outline-names", "symbol", "name", names),
+      outline("outline-names", "symbol", "name", { ...names, maxzoom: DETAIL }),
       detail("country-names", "symbol", "place", { filter: classes("country"), ...label(placeName, countrySize, "#a7a1dc"), maxzoom: 7 }),
     ],
   };
+}
+
+/** Swaps the built-in map for the detailed tiles once all those in view are ready, and back while more load. */
+function blendDetail() {
+  let shown = false;
+  const update = () => {
+    const ready = map.getZoom() >= map.getSource("world").minzoom && map.isSourceLoaded("world") && (shown // tiles that failed are empty
+      || ["water", "transportation"].some((sourceLayer) => map.querySourceFeatures("world", { sourceLayer }).length > 0));
+    if (ready === shown) return;
+    shown = ready;
+    map.setPaintProperty("detail-land", "background-opacity", ready ? 1 : 0);
+    map.setPaintProperty("local-cities", "text-opacity", ready ? 0 : 1);
+  };
+  map.on("sourcedata", (e) => { if (e.sourceId === "world") update(); });
+  map.on("move", update);
+  map.on("idle", update);
+}
+
+/** Flies somewhere, loading detailed tiles only for the destination and not for every level on the way. */
+function fly(options) {
+  const world = map.getSource("world");
+  if (options.zoom >= DETAIL) warm(options.center, options.zoom);
+  map.flyTo({ ...options, animate: !calm }); // this ends any flight under way, so the lines below come after it
+  world.minzoom = Math.max(DETAIL, Math.min(FINEST, Math.floor(options.zoom < DETAIL ? FINEST : options.zoom)));
+  if (map.isMoving()) map.once("moveend", () => { world.minzoom = DETAIL; });
+  else world.minzoom = DETAIL;
+}
+
+/** Downloads the tiles for a place the map is about to fly to, so they are waiting when it lands. */
+const warmed = new Set();
+function warm([lon, lat], zoom) {
+  const template = map.getSource("world")?.tiles?.[0];
+  const z = Math.min(FINEST, Math.floor(zoom));
+  if (!template || z < DETAIL) return;
+  const count = 2 ** z;
+  const size = 512 * 2 ** (zoom - z);
+  const { clientWidth: width, clientHeight: height } = map.getContainer();
+  const left = (width + map.getPadding().left) / 2; // the panel pushes the centre to the right
+  const x = (lon + 180) / 360 * count;
+  const y = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * count;
+  for (let col = Math.floor(x - left / size); col <= x + (width - left) / size; col++) {
+    for (let row = Math.max(0, Math.floor(y - height / 2 / size)); row <= Math.min(count - 1, y + height / 2 / size); row++) {
+      const url = template.replace("{z}", z).replace("{x}", (col + count) % count).replace("{y}", row);
+      if (warmed.has(url)) continue;
+      warmed.add(url);
+      fetch(url).then((response) => response.arrayBuffer()).catch(() => warmed.delete(url));
+    }
+  }
 }
 
 function fitTo(sightings) {
@@ -380,6 +446,8 @@ function buildMap() {
   map.on("moveend", refreshClear);
 
   map.once("style.load", () => {
+    blendDetail();
+    map.once("idle", () => map.getSource("local").setData("data/detail.json"));
     for (const shape in SHAPES) map.addImage(shape, pinImage(shape), { pixelRatio: 2 });
     map.addSource("sightings", {
       type: "geojson", data: geojson(data.sightings.filter((s) => matches(s))), cluster: true, clusterRadius: 38, clusterMaxZoom: 9,
@@ -404,8 +472,8 @@ function buildMap() {
 
     map.on("click", "clusters", async (e) => {
       const cluster = e.features[0];
-      const zoom = await map.getSource("sightings").getClusterExpansionZoom(cluster.properties.cluster_id);
-      map.easeTo({ center: cluster.geometry.coordinates, zoom: zoom + 0.4, animate: !calm });
+      const zoom = 0.4 + await map.getSource("sightings").getClusterExpansionZoom(cluster.properties.cluster_id);
+      fly({ center: cluster.geometry.coordinates, zoom, duration: 1100 });
     });
     map.on("click", "pins", (e) => { location.hash = e.features[0].properties.id; });
     for (const layer of ["clusters", "pins"]) {
