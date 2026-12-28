@@ -2,7 +2,7 @@
 
 // Paste the access key from https://web3forms.com between the quotes to switch the form on.
 // Messages go to whichever inbox the key was sent to. The key is safe to be public.
-const WEB3FORMS_KEY = "";
+const WEB3FORMS_KEY = "5d331811-6153-46f0-99bf-01f760fb6875";
 
 document.getElementById("contact-form").addEventListener("submit", async (event) => {
   event.preventDefault();
