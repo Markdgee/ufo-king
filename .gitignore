@@ -1,0 +1,11 @@
+.cache/
+__pycache__/
+
+# Kept on this Mac only: working notes and the tools and source copies behind the sightings data
+README.md
+archive/
+.claude/
+scripts/update.py
+scripts/backfill.py
+scripts/make_world.py
+.DS_Store
