@@ -110,7 +110,9 @@ h1 { font: 600 2rem/1.1 Unbounded, sans-serif; letter-spacing: -0.03em; }
   display: grid; justify-items: center; gap: .15rem; padding: .6rem .25rem .5rem; min-height: 72px;
   background: none; border: 0; border-radius: 10px; color: var(--ink-soft); font-size: .875rem; line-height: 1.2;
 }
-#shapes svg { width: 26px; height: 26px; fill: currentColor; }
+/* Pin orange; the dark outline keeps it clear against the turquoise. */
+#shapes svg, #list svg, #detail > svg { overflow: visible; fill: var(--sodium); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
+#shapes svg { width: 26px; height: 26px; }
 #shapes button:hover { background: var(--turquoise-up); color: var(--ink); }
 #shapes button[aria-pressed="true"] { background: var(--ink); color: var(--sodium); font-weight: 600; }
 #shapes button:disabled { opacity: .4; cursor: default; background: none; }
@@ -130,7 +132,7 @@ h2 { font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
 }
 #list a:hover { background: var(--turquoise-up); }
 #list a:focus-visible { outline-offset: -3px; }
-#list svg { grid-row: span 2; width: 22px; height: 22px; margin-top: .15rem; fill: var(--ink); }
+#list svg { grid-row: span 2; width: 22px; height: 22px; margin-top: .15rem; }
 #list strong { font-weight: 600; line-height: 1.35; }
 #list span { color: var(--ink-soft); font-size: .9rem; }
 #empty { padding: 1rem 1.5rem; }
@@ -142,7 +144,7 @@ h2 { font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
 
 #detail { padding: 1.25rem 1.5rem 2rem; }
 .back { margin: 0 0 1.5rem; }
-#detail > svg { display: block; width: 56px; height: 56px; margin-bottom: 1rem; fill: var(--ink); }
+#detail > svg { display: block; width: 56px; height: 56px; margin-bottom: 1rem; }
 #detail h2 { font: 500 1.3rem/1.35 Unbounded, sans-serif; letter-spacing: -0.02em; text-wrap: pretty; }
 #detail dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1.25rem; margin: 1.25rem 0; }
 #detail dt { color: var(--ink-soft); }
