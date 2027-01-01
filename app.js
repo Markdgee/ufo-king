@@ -190,6 +190,7 @@ function showDetail(s) {
   const speaker = heard ? "What the witness said" : `How ${data.source.by} tells it`;
   const account = el("div", { id: "account" }, el("p", { textContent: s.description }));
   const more = el("button", { type: "button", className: "more", textContent: "Read full sighting" });
+  more.hidden = !full.length;  // some have only a short summary
   more.setAttribute("aria-expanded", "false");
   more.setAttribute("aria-controls", "account");
   more.onclick = () => {

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Add new sightings to data/sightings.json. Runs every three hours through .github/workflows/site.yml.
 
+Online it runs with --feed-only: the blog's host refuses page requests from GitHub's computers, so new
+sightings get the feed's short summary. Run it without that on a Mac to fill in the full accounts.
 Sightings already in the file are kept as they are until they are KEEP_DAYS old, so a source being
 down doesn't empty the map.
 
-TO SWAP THE DATA SOURCE: write a function that takes the ids already saved and returns
-(source, new sightings) in the
+TO SWAP THE DATA SOURCE: write a function that takes the saved sightings and returns
+(source, new or fuller sightings) in the
 shape below, then point ACTIVE at it. Nothing in the website needs to change.
 
 source    = {"name", "url", "by" (person to credit)}
@@ -92,6 +94,7 @@ def tidy_excerpt(raw):
         text = rest[glued.end():] if glued else re.sub(r"^(?:\S+ - )?https?://\S+\s*", "", rest)
     text = re.sub(r"^\W*NUFORC(?:\.org)?(?: (?:report|sighting)s?)?[\s#\d,.]*(?=[A-Z])", "", text, flags=re.I)
     text = re.sub(r"(?:Source URL:\s*)?https?://\S+\s*", "", text)
+    text = re.sub(r"^.{0,80}?[a-z.)](?=(?:A|An|I|In|On|The|This|These|Two|Three|Four|Five) )", "", text)
     text = re.sub(r"^(?:(?:guys|wow),?\s+)+", "", text.strip(" ,.-"), flags=re.I)
     # Skip an opening line like "Now this is a wild one, guys!" when a real sentence follows.
     rest = re.sub(r"^(?:now )?this is (?:an? |mind |unexpected)[^.!?]{0,40}[.!]\s*", "", text, flags=re.I)
@@ -184,7 +187,9 @@ def opening(paragraphs, limit=240):
     return text[:end + 1] if end > 80 else text[:limit].rsplit(" ", 1)[0].rstrip(",.") + "…"
 
 
-def blog_placeholder(have):
+def blog_placeholder(saved):
+    feed_only = "--feed-only" in sys.argv
+    have = {s["id"] for s in saved if feed_only or s["witness"] or s["story"]}
     excerpts, times, originals = {}, {}, {}
     for e in get_json(BLOG_FEED)["feed"]["entry"]:
         link = next(l["href"] for l in e["link"] if l["rel"] == "alternate")
@@ -201,13 +206,13 @@ def blog_placeholder(have):
                 or (old_year and old_year[0] != s["published"][:4])):
             continue
         url = s["url"]
-        try:
-            witness, story = read_post(download(url))
-        except subprocess.CalledProcessError:
-            witness = story = []
-        if not witness and not story:
-            print(f"Couldn't read {url}; trying again next time.")
-            continue
+        witness, story = [], []
+        if not feed_only:
+            try:
+                witness, story = read_post(download(url))
+            except subprocess.CalledProcessError:
+                print(f"Couldn't read {url}; using its summary.")
+        summary = excerpts.get(url) or tidy_excerpt(s["summary"])
         place, lat, lon, precision = next((f for words, f in FIXES.items() if words in s["title"]),
                                           (s["place"]["text"], s["lat"], s["lon"], s["geo_precision"]))
         out.append({
@@ -216,8 +221,8 @@ def blog_placeholder(have):
             "date_kind": "seen" if s["sighting_date"] else "posted",
             "time": times.get(url), "place": place, "country": s["place"]["country"],
             "lat": lat, "lon": lon, "precision": precision,
-            "shape": shape_of(s["title"], " ".join(witness)),
-            "description": opening(witness or story) or excerpts.get(url) or tidy_excerpt(s["summary"]),
+            "shape": shape_of(s["title"], " ".join(witness) or summary),
+            "description": opening(witness or story) or summary,
             "witness": witness, "story": story, "url": url,
             "original": originals.get(url),
         })
@@ -230,12 +235,14 @@ ACTIVE = blog_placeholder
 
 def main():
     saved = json.loads(OUT.read_text())
-    source, new = ACTIVE({s["id"] for s in saved["sightings"]})
+    source, new = ACTIVE(saved["sightings"])
+    ids = {s["id"] for s in new}
+    kept = [s for s in saved["sightings"] if s["id"] not in ids]
     for s in new:
         missing = REQUIRED - s.keys()
         if missing or not s["url"].startswith("https://"):
             sys.exit(f"Bad sighting {s.get('id')}: missing {missing or 'https url'}")
-    found = [{k: v if k in ("url", "original") else without_exact_location(v) for k, v in s.items()} for s in new + saved["sightings"]]
+    found = [{k: v if k in ("url", "original") else without_exact_location(v) for k, v in s.items()} for s in new + kept]
     oldest = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
     sightings = sorted((s for s in found if s["date"] >= oldest), key=lambda s: s["date"], reverse=True)
     if sightings != saved["sightings"]:
@@ -243,7 +250,7 @@ def main():
         part.write_text(json.dumps({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                     "source": source, "sightings": sightings}, indent=1, ensure_ascii=False))
         os.replace(part, OUT)
-    print(f"{len(sightings)} sightings, {len(new)} new, from {source['name']}")
+    print(f"{len(sightings)} sightings, {len(new)} new or fuller, from {source['name']}")
 
 
 if __name__ == "__main__":

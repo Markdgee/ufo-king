@@ -30,7 +30,7 @@ jobs:
         run: python3 scripts/media.py || echo "News sources unavailable; publishing the last good copy"
 
       - name: Collect new sightings
-        run: python3 scripts/update.py || echo "::warning::Sightings source unavailable; publishing the last good copy"
+        run: python3 scripts/update.py --feed-only || echo "::warning::Sightings source unavailable; publishing the last good copy"
 
       - name: Save the news and sightings
         run: |
