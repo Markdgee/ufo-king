@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T19:31:35+00:00",
+ "updated": "2027-01-01T19:39:22+00:00",
  "source": {
   "name": "UFO Sightings Daily",
   "url": "https://www.ufosightingsdaily.com/",
@@ -861,6 +861,27 @@
    "original": {
     "name": "NUFORC",
     "url": "https://nuforc.org/sighting/?id=203146"
+   }
+  },
+  {
+   "id": "e1bf07514d34",
+   "title": "Five Silent White Orb UFOs Circle Inside The Clouds Over Seoul, South Korea",
+   "date": "2026-12-02",
+   "date_kind": "seen",
+   "time": "8:15 PM",
+   "place": "Seoul, South Korea",
+   "country": "KR",
+   "lat": 37.566,
+   "lon": 126.9784,
+   "precision": "city",
+   "shape": "orb",
+   "description": "Five silent white orbs moved in a circle inside the clouds directly above a Seoul hotel — and the witnesses caught them on video.",
+   "witness": [],
+   "story": [],
+   "url": "https://www.ufosightingsdaily.com/2026/12/five-silent-white-orb-ufos-circle.html",
+   "original": {
+    "name": "ufosighting.report",
+    "url": "https://ufosighting.report/sighting/13382/silent-white-orbs-in-formation-hovered-and-darted-inside-clo"
    }
   },
   {
