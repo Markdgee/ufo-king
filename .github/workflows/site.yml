@@ -3,11 +3,7 @@ name: Refresh news and publish
 on:
   schedule:
     - cron: "17 */3 * * *"   # every three hours
-  workflow_dispatch:
-    inputs:
-      test_retry:
-        type: boolean
-        default: false
+  workflow_dispatch: {}
   push:
     branches: [main]
 
@@ -57,8 +53,6 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
         continue-on-error: true
-        with:
-          artifact_name: ${{ inputs.test_retry && 'missing' || 'github-pages' }}
       - name: Wait before trying again
         if: steps.deploy.outcome == 'failure'
         run: sleep 60
