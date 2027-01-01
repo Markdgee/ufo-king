@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write            # save data/media.json
+  contents: write            # save the news and sightings
   pages: write
   id-token: write
 
@@ -29,13 +29,16 @@ jobs:
       - name: Collect UFO news
         run: python3 scripts/media.py || echo "News sources unavailable; publishing the last good copy"
 
-      - name: Save the news
+      - name: Collect new sightings
+        run: python3 scripts/update.py || echo "::warning::Sightings source unavailable; publishing the last good copy"
+
+      - name: Save the news and sightings
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/media.json logos
+          git add data/media.json data/sightings.json logos
           git diff --cached --quiet && exit 0
-          git commit -m "Update UFO news"
+          git commit -m "Update UFO news and sightings"
           git pull --rebase -X theirs origin main
           git push origin HEAD:main
 
