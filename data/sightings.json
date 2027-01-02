@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T19:37:26+00:00",
+ "updated": "2027-01-02T06:07:34+00:00",
  "source": {
   "name": "UFO Sightings Daily",
   "url": "https://www.ufosightingsdaily.com/",
@@ -166,6 +166,27 @@
    "original": null
   },
   {
+   "id": "24e3dfb665cd",
+   "title": "Five White Sphere UFOs Appear And Move In Straight Lines Over Chocolay Township, Michigan",
+   "date": "2026-12-20",
+   "date_kind": "seen",
+   "time": "8:45 PM",
+   "place": "Chocolay Township, Michigan",
+   "country": "US",
+   "lat": 46.4633,
+   "lon": -87.2407,
+   "precision": "city",
+   "shape": "orb",
+   "description": "Witness's own filing with original device files — or more smooth white sphere UFOs appeared in the night sky over Chocolay Township, Michigan, and for about an hour they kept spawning, brightening and…",
+   "witness": [],
+   "story": [],
+   "url": "https://www.ufosightingsdaily.com/2027/01/five-white-sphere-ufos-appear-and-move.html",
+   "original": {
+    "name": "ufosighting.report",
+    "url": "https://ufosighting.report/sighting/13454/5-smooth-white-spheres-appeared-and-moved-randomly-in-straig"
+   }
+  },
+  {
    "id": "6680f974f27f",
    "title": "Jellyfish UFO With Long Tentacles Hovers Over Caspian Sea Near Aktau, Kazakhstan",
    "date": "2026-12-20",
@@ -258,6 +279,27 @@
    ],
    "url": "https://www.ufosightingsdaily.com/2026/12/jellyfish-ufo-senses-man-recording-it.html",
    "original": null
+  },
+  {
+   "id": "05910c631dee",
+   "title": "Four UFOs Hover In Formation Over Vejalpur, Gujarat, India",
+   "date": "2026-12-17",
+   "date_kind": "seen",
+   "time": "6:00 PM",
+   "place": "Vejalpur, Gujarat, India",
+   "country": "IN",
+   "lat": 22.6902,
+   "lon": 73.563,
+   "precision": "city",
+   "shape": "other",
+   "description": "Witness's own filing with original device files — UFOs hung in formation high over Vejalpur in Gujarat, India, at dusk — and the witness zoomed in with a powerful phone camera and photographed one of them up…",
+   "witness": [],
+   "story": [],
+   "url": "https://www.ufosightingsdaily.com/2027/01/four-ufos-hover-in-formation-over.html",
+   "original": {
+    "name": "ufosighting.report",
+    "url": "https://ufosighting.report/sighting/13439/four-spinning-top-shaped-objects-hovered-in-formation-with-a"
+   }
   },
   {
    "id": "f1c02ea88330",
